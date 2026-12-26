@@ -117,11 +117,15 @@ export function autoFly(design, world, { throttle = () => 1, dt = 0.05, ...opt }
 }
 
 export const SIMPLER = [
-	"In missions 1 and 2 and in the free lab, the rocket flies only straight up. In mission 3 it can turn, but only in one flat plane.",
-	"In mission 3 the rocket turns as you like. A real rocket must turn slowly in thick air, or it can break.",
+	"In levels 1 and 2 and in the free lab, the rocket flies only straight up. In level 3 it can turn, but only in one flat plane.",
+	"In level 3 the rocket turns as you like. A real rocket must turn slowly in thick air, or it can break.",
 	"The engine push and the exhaust speed stay the same at every height. In real life both grow a little as the air gets thin.",
 	"The drag number (0.3) is fixed. In real life it rises near the speed of sound.",
 	"The planet does not spin, and there is no wind. In real life, Earth's spin helps a launch to the east.",
+	"Come home: the capsule flies in one flat plane, and its shape and shield are invented. The thin air above 80 km is a rough estimate.",
+	"Moon landing: the ground is flat, and gravity is the same at every height in the last kilometer.",
+	"Fly straight: the model rocket turns in one flat plane only, and the wind is always the same.",
+	"Water rocket: it flies straight up, and the water leaves without friction. A real one flies lower.",
 	"The rocket parts are invented for learning. They are not a real rocket.",
 	"\"Fuel\" means fuel and oxygen together. Rockets carry both.",
 ];

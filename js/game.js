@@ -1,14 +1,14 @@
-import { EXHAUST, Flight, SIMPLER, WORLDS } from "./physics.js"; import { MISSIONS, explain, guessRight, km, kn, speedSum, starsFor, startForces, tn } from "./missions.js"; import { OrbitFlight, circleSpeed, guide } from "./orbit.js"; import * as draw from "./draw.js"; import * as sound from "./sound.js";
+import { EXHAUST, Flight, SIMPLER, WORLDS } from "./physics.js"; import { explain, guessRight, km, kn, speedSum, starsFor, startForces, tn } from "./missions.js"; import { OrbitFlight, circleSpeed, guide } from "./orbit.js"; import * as draw from "./draw.js"; import * as sound from "./sound.js"; import { COURSE, LEVELS, TOTAL, finished, nextOf, sum as starSum } from "./course.js"; import { makePlay } from "./play.js";
 const $ = s => document.querySelector(s), panel = $("#panel"), KEY = "rocket-desh-1", still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
 const S = { state: "build", mission: "lift", depth: saved.depth || "9", stars: saved.stars || {}, notes: saved.notes || [], design: null, world: "earth", flight: null, log: [], old: null, oldTop: 0, keys: {}, power: 1 };
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ depth: S.depth, stars: S.stars, notes: S.notes.slice(-30) })); } catch { /* private window: play without saving */ } };
-const M = () => MISSIONS[S.mission], n0 = v => Math.round(v).toLocaleString("en-IN"), stars = n => "★".repeat(n) + "☆".repeat(3 - n);
+const M = () => COURSE[S.mission], n0 = v => Math.round(v).toLocaleString("en-IN"), stars = n => "★".repeat(n) + "☆".repeat(3 - n);
 
-function nav() { $("#missions").innerHTML = Object.values(MISSIONS).map(m => `<button type="button" data-m="${m.id}" aria-current="${m.id === S.mission}">${m.name}${m.stars && S.stars[m.id] ? ` <span aria-label="${S.stars[m.id]} stars">${"★".repeat(S.stars[m.id])}</span>` : ""}</button>`).join(""); }
+function nav() { $("#missions").innerHTML = Object.values(COURSE).map(m => { const n = m.short.match(/^\d/)?.[0], got = S.stars[m.id]; return `<button type="button" data-m="${m.id}" title="${m.name}" aria-current="${m.id === S.mission}">${n ? `${n} <span class="word">${m.short.slice(2)}</span>` : m.short}${m.stars && got ? ` <span aria-label="${got} stars">${got}★</span>` : ""}</button>`; }).join(""); $("#total").textContent = `★ ${starSum(S.stars)} of ${TOTAL}`; }
 function show(html) { panel.innerHTML = html; panel.scrollTop = 0; }
 const big = t => { if ($("#big").textContent !== t) { $("#big").textContent = t; } };
-function open(id) { S.mission = id; S.design = { ...M().start }; S.world = "earth"; S.old = null; S.oldTop = 0; build(); }
+function open(id) { S.mission = id; S.design = { ...M().start }; S.world = "earth"; S.old = null; S.oldTop = 0; S.oldLog = null; S.keys = {}; if (M().make) { play.build(); } else { $("#keys").hidden = true; build(); } }
 
 const slider = (id, label, min, max, step, unit) => `<div class="row"><label for="${id}">${label}</label><output for="${id}" id="${id}-o"></output><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${S.design[id]}" data-unit="${unit}"></div>`;
 function build() {
@@ -33,6 +33,7 @@ function button(t, on) { const b = $("#space"), h = `${t}${on ? " <kbd>Space</kb
 // Not in the first 10 km, so that a second press of Space cannot spoil the start.
 const canDrop = f => !f.last && f.lifted !== null && (!f.burning || f.h > 10e3);
 function space() {
+	if (M().make) { play.space(); return; }
 	if (S.state === "ready") { sound.wake(); S.state = "count"; S.count = 3; button("Get ready", false); sound.beep(); }
 	else if (S.state === "fly" && M().orbit && S.flight.last && S.flight.burning && S.flight.lifted !== null && S.flight.h > 10e3) { S.flight.on = !S.flight.on; sound.beep(S.flight.on ? 700 : 350, 0.15); }
 	else if (S.state === "fly" && canDrop(S.flight)) { if (S.flight.dropPart()) { S.dropped = 0.001; S.slow = 1.6; S.scale = Math.max(S.flight.part.thrust, S.flight.forces.weight); sound.beep(300, 0.2); } }
@@ -68,10 +69,10 @@ function math(f, d) {
 function result(again) {
 	const f = S.flight, d = S.design, m = M(), x = explain(f, d, S.world), got = starsFor(m, f, d); S.state = "result"; $("#flybar").hidden = true; big("");
 	if (!again) { S.right1 = S.g1 === startForces(d, S.world).lifts; S.right2 = m.ask ? S.g2 === m.answer : guessRight(m.guesses[S.g2], f); S.better = m.stars && got > (S.stars[m.id] || 0); if (S.better) { S.stars[m.id] = got; } S.prev = S.oldTop; S.notes.push({ m: m.id, d: { ...d }, w: S.world, top: f.topH, end: f.end }); S.old = S.log; S.oldTop = f.topH; keep(); nav(); }
-	const next = m.id === "lift" && got >= 2 ? "stages" : m.id === "stages" && got >= 2 ? "orbit" : m.id === "orbit" && got >= 2 ? "lab" : null;
+	const next = got >= 2 ? nextOf(m.id) : null;
 	show(`<h2>${x.title}</h2>${m.stars ? `<p class="star" style="font-size:26px" aria-label="${got} of 3 stars">${stars(got)}</p>` : ""}<div class="card"><h3>Why?</h3><p>${x.why}</p><h3>Try this</h3><p>${x.hint}</p></div>
 	<div class="card"><h3>Your guesses</h3><p>${S.right1 ? "✓ Right" : "✗ Not this time"}: it ${startForces(d, S.world).lifts ? "rose at once" : "did not rise at once"}.</p><p>${S.right2 ? "✓ Right" : "✗ Not this time"}: you said "${m.guesses[S.g2][0]}". ${m.ask ? `The answer: ${m.guesses[m.answer][0].toLowerCase()}` : f.end === "far" ? "It never stopped" : `It reached ${km(f.topH)} km`}.</p>${S.prev ? `<p>Your flight before this one: ${km(S.prev)} km.</p>` : ""}</div>
-	<div class="actions"><button type="button" class="${next ? "" : "go"}" data-a="again">Change the rocket</button>${next ? `<button type="button" class="go" data-m="${next}">Next: ${MISSIONS[next].name.replace(/^\d\. /, "")}</button>` : ""}</div><div class="card math">${math(f, d)}</div>${notebook()}`); if (!again) { panel.focus(); }
+	<div class="actions"><button type="button" class="${next ? "" : "go"}" data-a="again">Change the rocket</button>${next ? `<button type="button" class="go" data-m="${next}">Next: ${COURSE[next].name.replace(/^\d\. /, "")}</button>` : ""}${got >= 1 && finished(S.stars) ? "<button type=\"button\" data-a=\"certificate\">See your certificate</button>" : ""}</div><div class="card math">${math(f, d)}</div>${notebook()}`); if (!again) { panel.focus(); }
 }
 function view(dt, time) {
 	$("#big").className = S.state === "round" ? "round" : M().orbit ? "orbit" : "";
@@ -84,18 +85,23 @@ function view(dt, time) {
 }
 let last = 0; function frame(now) {
 	const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+	if (M().make) { play.tick(dt); play.view(dt, now / 1000, still); requestAnimationFrame(frame); return; }
 	if (S.state === "count") { const b = Math.ceil(S.count); S.count -= dt * 1.3; const a = Math.ceil(S.count); if (a !== b && a > 0) { sound.beep(); } big(a > 0 ? String(a) : ""); if (S.count <= 0) { S.state = "fly"; sound.beep(990, 0.3); } }
 	else if (S.state === "round") { const f = S.flight, step = f.orbit().period / 9 * dt * (S.speed || 1); for (let i = 0; i < 4; i++) { f.end = null; f.on = false; f.step(step / 4); f.end = "orbit"; } S.wait += dt * (S.speed || 1); if (S.wait > 9.3) { Object.assign(f, S.final); result(); } }
 	else if (S.state === "fly") { fly(dt); } else if (S.state === "ending") { S.wait += dt; if (S.wait > (S.boom ? 2 : 0.9)) { result(); } }
 	view(dt, now / 1000); requestAnimationFrame(frame);
 }
-panel.addEventListener("input", e => { if (e.target.type === "range") { S.design[e.target.id] = Number(e.target.value); } else if (e.target.id === "world") { S.world = e.target.value; } live(); });
-document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) { return; } const { a, g, h, m } = b.dataset; if (m) { open(m); } else if (a === "guess") { guess1(); } else if (a === "back" || a === "again") { build(); } else if (g) { S.g1 = g === "1"; guess2(); } else if (h) { S.g2 = Number(h); ready(); } });
+panel.addEventListener("input", e => { if (e.target.type === "range") { S.design[e.target.id] = Number(e.target.value); } else if (e.target.id === "world") { S.world = e.target.value; } if (M().make) { play.live(); } else { live(); } });
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) { return; } const { a, g, h, m } = b.dataset; if (m) { open(m); } else if (a === "certificate") { certificate(); } else if (a === "guess") { if (M().make) { play.guess(); } else { guess1(); } } else if (a === "back" || a === "again") { if (M().make) { play.build(); } else { build(); } } else if (g) { S.g1 = g === "1"; guess2(); } else if (h) { S.g2 = Number(h); if (M().make) { play.ready(); } else { ready(); } } });
 $("#space").addEventListener("click", e => { if (e.detail) { space(); } });
 for (const [ el, k ] of [ [ $("#less"), "ArrowDown" ], [ $("#more"), "ArrowUp" ], ...[ ...document.querySelectorAll(".turn") ].map(b => [ b, b.dataset.k ]) ]) { el.addEventListener("pointerdown", () => { S.keys[k] = true; }); for (const t of [ "pointerup", "pointerleave", "pointercancel" ]) { el.addEventListener(t, () => { S.keys[k] = false; }); } }
-addEventListener("keydown", e => { if (![ "ready", "count", "fly", "ending" ].includes(S.state) || $("#about").open || e.target.matches("select")) { return; } if ([ " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight" ].includes(e.key)) { e.preventDefault(); if (e.key === " ") { if (!e.repeat) { space(); } } else { S.keys[e.key] = true; } } });
+addEventListener("keydown", e => { if (![ "ready", "count", "fly", "ending" ].includes(S.state) || $("#about").open || e.target.matches("select")) { return; } if ([ " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight" ].includes(e.key)) { e.preventDefault(); if (e.key === " ") { if (!e.repeat) { S.keys[" "] = true; space(); } } else { S.keys[e.key] = true; } } });
 addEventListener("keyup", e => { S.keys[e.key] = false; if (e.key === " " && [ "ready", "count", "fly", "ending" ].includes(S.state) && !$("#about").open) { e.preventDefault(); } }); addEventListener("blur", () => { S.keys = {}; });
-$("#depth").value = S.depth; $("#depth").addEventListener("change", e => { S.depth = e.target.value; keep(); if (S.state === "result") { result(true); } e.target.blur(); });
+$("#depth").value = S.depth; $("#depth").addEventListener("change", e => { S.depth = e.target.value; keep(); if (S.state === "result") { if (M().make) { play.result(true); } else { result(true); } } e.target.blur(); });
 $("#sound").addEventListener("click", e => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "Sound on" : "Sound off"; sound.setOn(on); if (on) { sound.wake(); } });
+const hold = on => e => { const b = e.target.closest?.("[data-k]"); if (b && e.pointerId !== undefined) { S.keys[b.dataset.k] = on; } }; $("#keys").addEventListener("pointerdown", hold(true)); for (const t of [ "pointerup", "pointerout", "pointercancel" ]) { $("#keys").addEventListener(t, hold(false)); } $("#keys").addEventListener("click", e => { if (e.detail && e.target.closest("#tap")) { play.space(); } });
+function certificate() { $("#cert-list").innerHTML = LEVELS.map(m => `<tr><td>${m.name.replace(/^\d\. /, "")}</td><td>${m.learn}</td><td class="star" aria-label="${S.stars[m.id] || 0} stars">${stars(S.stars[m.id] || 0)}</td></tr>`).join(""); $("#cert-sum").textContent = `${starSum(S.stars)} of ${TOTAL} stars`; $("#cert").showModal(); }
+$("#print").addEventListener("click", () => window.print());
+const play = makePlay(S, { show, big, nav, keep, stars });
 $("#simpler").innerHTML = SIMPLER.map(t => `<li>${t}</li>`).join(""); $("#help").addEventListener("click", () => $("#about").showModal());
 open("lift"); requestAnimationFrame(frame); window.__rocket = S;
