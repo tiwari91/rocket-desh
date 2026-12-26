@@ -2,9 +2,10 @@
 // What is simpler than real life is listed in SIMPLER at the end of this file.
 export const G0 = 9.80665;
 
-export const ENGINE = { thrust: 300e3, mass: 500 };
-export const TOP_ENGINE = { thrust: 100e3, mass: 200 };
 export const EXHAUST = 2900; // exhaust speed in m/s, close to a kerosene engine
+export const ENGINE = { thrust: 300e3, mass: 500, exhaust: EXHAUST };
+export const TOP_ENGINE = { thrust: 100e3, mass: 200, exhaust: EXHAUST };
+export const COLD_ENGINE = { thrust: 200e3, mass: 600, exhaust: 4300 }; // burns very cold liquid hydrogen, which leaves the engine faster
 export const TANK = 0.1; // kg of empty tank for each kg of fuel
 export const BODY = 1000; // nose, fins and computer
 export const AREA = Math.PI * 1.2 ** 2; // body 2.4 m wide
@@ -28,12 +29,12 @@ export const WORLDS = {
 	mars: { name: "Mars", g: 3.71, radius: 3389.5e3, air: h => (h > 120e3 ? 0 : 0.02 * Math.exp(-h / 11100)) },
 };
 
-const part = (engine, count, fuel, body = 0) => ({ thrust: engine.thrust * count, fuel, empty: engine.mass * count + fuel * TANK + body, count });
+const part = (engine, count, fuel, body = 0) => ({ thrust: engine.thrust * count, exhaust: engine.exhaust, fuel, empty: engine.mass * count + fuel * TANK + body, count });
 
 // design: { engines, fuel, cargo, split }. Masses in tonnes. split is the fuel in the top part (0 = one part).
-export function build({ engines, fuel, cargo, split = 0 }) {
+export function build({ engines, fuel, cargo, split = 0, cold = false }) {
 	const parts = [ part(ENGINE, engines, (fuel - split) * 1000, split ? 0 : BODY) ];
-	if (split) { parts.push(part(TOP_ENGINE, 1, split * 1000, BODY)); }
+	if (split) { parts.push(part(cold ? COLD_ENGINE : TOP_ENGINE, 1, split * 1000, BODY)); }
 	return { parts, cargo: cargo * 1000 };
 }
 
@@ -44,7 +45,7 @@ export function idealSpeed(rocket) {
 	let above = massOf(rocket), total = 0;
 	const steps = [];
 	for (const p of rocket.parts) {
-		const full = above, empty = above - p.fuel, dv = EXHAUST * Math.log(full / empty);
+		const full = above, empty = above - p.fuel, dv = p.exhaust * Math.log(full / empty);
 		steps.push({ full, empty, dv }); total += dv; above = empty - p.empty;
 	}
 	return { total, steps };
@@ -75,7 +76,7 @@ export class Flight {
 	// One small time step with the Runge-Kutta 4 method. The step is cut exactly where the fuel ends.
 	step(dt) {
 		if (this.end) { return; }
-		const thrust = this.burning ? this.part.thrust * this.throttle : 0, flow = thrust / EXHAUST;
+		const thrust = this.burning ? this.part.thrust * this.throttle : 0, flow = thrust / this.part.exhaust;
 		if (flow) { dt = Math.min(dt, this.fuel[this.stage] / flow); }
 		const m0 = this.mass, up = (s, h, v) => (thrust + this.drag(h, v)) / (m0 - flow * s) - this.gravity(h);
 		const onPad = this.h <= 0 && thrust <= m0 * this.gravity(0);
@@ -88,7 +89,7 @@ export class Flight {
 		}
 		// Where the speed goes: gain from the engine, minus gravity, minus air. Counted until the last fuel is gone.
 		if (!(this.last && !flow)) {
-			const push = flow ? EXHAUST * Math.log(m0 / (m0 - flow * dt)) : 0;
+			const push = flow ? this.part.exhaust * Math.log(m0 / (m0 - flow * dt)) : 0;
 			this.gain += push;
 			this.gravityLoss += onPad ? push : dt * this.gravity((before.h + this.h) / 2);
 			this.dragLoss -= dt * this.drag((before.h + this.h) / 2, (before.v + this.v) / 2) / (m0 - flow * dt / 2);
@@ -116,10 +117,11 @@ export function autoFly(design, world, { throttle = () => 1, dt = 0.05, ...opt }
 }
 
 export const SIMPLER = [
-	"The rocket flies straight up. A real rocket turns sideways to reach orbit.",
+	"In missions 1 and 2 and in the free lab, the rocket flies only straight up. In mission 3 it can turn, but only in one flat plane.",
+	"In mission 3 the rocket turns as you like. A real rocket must turn slowly in thick air, or it can break.",
 	"The engine push and the exhaust speed stay the same at every height. In real life both grow a little as the air gets thin.",
 	"The drag number (0.3) is fixed. In real life it rises near the speed of sound.",
-	"The planet does not spin, and there is no wind.",
+	"The planet does not spin, and there is no wind. In real life, Earth's spin helps a launch to the east.",
 	"The rocket parts are invented for learning. They are not a real rocket.",
 	"\"Fuel\" means fuel and oxygen together. Rockets carry both.",
 ];
