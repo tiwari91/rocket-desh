@@ -1,0 +1,14 @@
+{
+	"name": "rocket-desh",
+	"version": "0.1.0",
+	"description": "Build a rocket, guess, launch it and see the physics.",
+	"type": "module",
+	"private": true,
+	"author": "Shankar Tiwari",
+	"license": "UNLICENSED",
+	"scripts": {
+		"start": "node tools/serve.mjs",
+		"test": "node --test tests/physics.test.mjs",
+		"look": "node tests/look.mjs"
+	}
+}

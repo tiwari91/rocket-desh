@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rocket Desh</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="sky" role="img" aria-label="The rocket and the sky"></canvas>
+<header>
+	<h1>Rocket Desh</h1>
+	<nav id="missions" aria-label="Missions"></nav>
+	<label>Math for <select id="depth"><option value="6">Class 6 to 8</option><option value="9">Class 9 to 10</option><option value="11">Class 11 to 12</option></select></label>
+	<button id="sound" type="button" aria-pressed="true">Sound on</button>
+	<button id="help" type="button">How it works</button>
+</header>
+<div id="big" aria-live="assertive"></div>
+<div id="flybar" hidden>
+	<button type="button" id="less">Less power <kbd>↓</kbd></button>
+	<button type="button" id="space"></button>
+	<button type="button" id="more">More power <kbd>↑</kbd></button>
+</div>
+<main id="panel" tabindex="-1"></main>
+<dialog id="about" closedby="any" aria-labelledby="about-t"><h1 id="about-t">How it works</h1>
+	<ol><li>Build your rocket with the sliders.</li><li>Guess what will happen.</li><li>Press <kbd>Space</kbd> to start the engine. When the lower tank is empty, press <kbd>Space</kbd> again to drop it.</li><li>Hold <kbd>↓</kbd> for less power when the air pushes too hard, and <kbd>↑</kbd> for more.</li></ol>
+	<h2>What is simpler than real life</h2><ul id="simpler"></ul>
+	<p>This is a learning game. It is not made by ISRO or NASA. The air numbers follow the Earth atmosphere model of NASA Glenn Research Center.</p>
+	<form method="dialog"><button class="go" autofocus>Close</button></form></dialog>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>
