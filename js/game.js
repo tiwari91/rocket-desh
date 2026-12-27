@@ -5,7 +5,7 @@ const S = { state: "build", mission: "lift", depth: saved.depth || "9", stars: s
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ depth: S.depth, stars: S.stars, notes: S.notes.slice(-30) })); } catch { /* private window: play without saving */ } };
 const M = () => COURSE[S.mission], n0 = v => Math.round(v).toLocaleString("en-IN"), stars = n => "★".repeat(n) + "☆".repeat(3 - n);
 
-function nav() { $("#missions").innerHTML = Object.values(COURSE).map(m => { const n = m.short.match(/^\d/)?.[0], got = S.stars[m.id]; return `<button type="button" data-m="${m.id}" title="${m.name}" aria-current="${m.id === S.mission}">${n ? `${n} <span class="word">${m.short.slice(2)}</span>` : m.short}${m.stars && got ? ` <span aria-label="${got} stars">${got}★</span>` : ""}</button>`; }).join(""); $("#total").textContent = `★ ${starSum(S.stars)} of ${TOTAL}`; }
+function nav() { $("#missions").innerHTML = Object.values(COURSE).map(m => { const n = m.short.match(/^\d/)?.[0], got = S.stars[m.id]; return `<button type="button" data-m="${m.id}" title="${m.name}" aria-current="${m.id === S.mission}">${n ? `${n} <span class="word">${m.short.slice(2)}</span>` : m.short}${m.stars && got ? ` <span aria-label="${got} stars">${got}★</span>` : ""}</button>`; }).join(""); const t = $("#total"), ok = finished(S.stars); t.textContent = `★ ${starSum(S.stars)} of ${TOTAL}`; t.disabled = !ok; t.title = ok ? "See your certificate" : "Finish all 7 levels to unlock your certificate"; }
 function show(html) { panel.innerHTML = html; panel.scrollTop = 0; }
 const big = t => { if ($("#big").textContent !== t) { $("#big").textContent = t; } };
 function open(id) { S.mission = id; S.design = { ...M().start }; S.world = "earth"; S.old = null; S.oldTop = 0; S.oldLog = null; S.keys = {}; if (M().make) { play.build(); } else { $("#keys").hidden = true; build(); } }
@@ -80,7 +80,7 @@ function view(dt, time) {
 	if (S.dropped) { S.dropped += dt; } if (S.boom) { S.boom += dt; } const at = S.old && f && S.state !== "result" ? S.old.findLast(p => p.t <= f.t)?.h : null;
 	const s = { design: d, world: S.world, h: f?.h || 0, density: air, q: f?.forces.q || 0, maxQ: f?.maxQ || 1, fuel: f?.fuel, stage: f?.stage || 0, power: on ? S.power : 0, thin: 1 - Math.min(1, air), forces: S.state === "result" ? null : f ? f.forces : null, scale: S.scale || 1, dropped: S.dropped && S.dropped < 4 ? S.dropped : 0, boom: S.boom, flying: S.state === "fly" || S.state === "ending" || S.state === "result" && f.lifted !== null, dt, time, ghost: at, best: Math.max(S.oldTop, f?.topH || 0) };
 	if (f?.orbit) { Object.assign(s, { orbit: true, tilt: f.tilt, mark: S.state === "fly" && f.lifted !== null ? S.mark ?? 0 : null, heading: Math.atan2(f.side, f.rise), around: f.angle }); }
-	if (f?.orbit && f.end === "orbit") { const [ g, W, H ] = draw.fit($("#sky")); draw.map(g, f, S.wide ||= {}, { w: W - (W <= 1100 ? 360 : 420), h: H, dt, done: true }); } else { S.wide = null; draw.scene($("#sky"), s, still); }
+	if (f?.orbit && f.end === "orbit") { const [ g, all, H ] = draw.fit($("#sky")), [ W ] = draw.skyBox(all, H); draw.map(g, f, S.wide ||= {}, { w: W, h: H, dt, done: true }); } else { S.wide = null; draw.scene($("#sky"), s, still); }
 	const mc = $("#map"); if (mc && f) { draw.map(mc, f, S.map, { dt, done: f.end === "orbit" }); } sound.engine(s.power * (f?.stage ? 0.5 : 1), air); const c = $("#charts"); if (c && f) { draw.charts(c, S.log, S.old, d, f.fuel); }
 }
 let last = 0; function frame(now) {
@@ -92,7 +92,7 @@ let last = 0; function frame(now) {
 	view(dt, now / 1000); requestAnimationFrame(frame);
 }
 panel.addEventListener("input", e => { if (e.target.type === "range") { S.design[e.target.id] = Number(e.target.value); } else if (e.target.id === "world") { S.world = e.target.value; } if (M().make) { play.live(); } else { live(); } });
-document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) { return; } const { a, g, h, m } = b.dataset; if (m) { open(m); } else if (a === "certificate") { certificate(); } else if (a === "guess") { if (M().make) { play.guess(); } else { guess1(); } } else if (a === "back" || a === "again") { if (M().make) { play.build(); } else { build(); } } else if (g) { S.g1 = g === "1"; guess2(); } else if (h) { S.g2 = Number(h); if (M().make) { play.ready(); } else { ready(); } } });
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) { return; } const { a, g, h, m } = b.dataset; if (m) { open(m); } else if (a === "certificate") { certificate(); } else if (a === "restart") { if (M().make) { play.ready(); } else { ready(); } } else if (a === "guess") { if (M().make) { play.guess(); } else { guess1(); } } else if (a === "back" || a === "again") { if (M().make) { play.build(); } else { build(); } } else if (g) { S.g1 = g === "1"; guess2(); } else if (h) { S.g2 = Number(h); if (M().make) { play.ready(); } else { ready(); } } });
 $("#space").addEventListener("click", e => { if (e.detail) { space(); } });
 for (const [ el, k ] of [ [ $("#less"), "ArrowDown" ], [ $("#more"), "ArrowUp" ], ...[ ...document.querySelectorAll(".turn") ].map(b => [ b, b.dataset.k ]) ]) { el.addEventListener("pointerdown", () => { S.keys[k] = true; }); for (const t of [ "pointerup", "pointerleave", "pointercancel" ]) { el.addEventListener(t, () => { S.keys[k] = false; }); } }
 addEventListener("keydown", e => { if (![ "ready", "count", "fly", "ending" ].includes(S.state) || $("#about").open || e.target.matches("select")) { return; } if ([ " ", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight" ].includes(e.key)) { e.preventDefault(); if (e.key === " ") { if (!e.repeat) { S.keys[" "] = true; space(); } } else { S.keys[e.key] = true; } } });
@@ -104,4 +104,6 @@ function certificate() { $("#cert-list").innerHTML = LEVELS.map(m => `<tr><td>${
 $("#print").addEventListener("click", () => window.print());
 const play = makePlay(S, { show, big, nav, keep, stars });
 $("#simpler").innerHTML = SIMPLER.map(t => `<li>${t}</li>`).join(""); $("#help").addEventListener("click", () => $("#about").showModal());
+$("#total").addEventListener("click", () => { if (finished(S.stars)) { certificate(); } });
+$("#reset").addEventListener("click", () => { if (!confirm("Clear all saved stars and lab notes on this computer?")) { return; } S.stars = {}; S.notes = []; try { localStorage.removeItem(KEY); } catch { /* private window */ } $("#about").close(); open(S.mission); });
 open("lift"); requestAnimationFrame(frame); window.__rocket = S;

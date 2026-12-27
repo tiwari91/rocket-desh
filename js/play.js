@@ -1,5 +1,5 @@
 // Runs the levels in js/levels. Each level brings its own physics, words and picture; the steps are the same for all.
-import { COURSE, finished, nextOf } from "./course.js"; import { fit } from "./draw.js"; import * as sound from "./sound.js";
+import { COURSE, finished, nextOf } from "./course.js"; import { fit, skyBox } from "./draw.js"; import * as sound from "./sound.js";
 const $ = s => document.querySelector(s), panel = $("#panel"), BAD = [ "crash", "g", "burnt" ];
 export function makePlay(S, { show, big, nav, keep, stars }) {
 	const M = () => COURSE[S.mission], notes = () => S.notes.filter(n => n.m === S.mission);
@@ -15,7 +15,7 @@ export function makePlay(S, { show, big, nav, keep, stars }) {
 	function ready() {
 		const m = M(); S.state = "ready"; S.flight = m.make({ ...S.design }); S.log = [ m.log(S.flight) ]; S.logAt = 0; S.boom = 0; S.keys = {};
 		show(`<h2>Flight computer</h2><canvas id="side" class="side" role="img" aria-label="Live graph of the flight. The numbers are below."></canvas><div class="read" id="read"></div><p class="note">${m.note}</p>`);
-		$("#keys").innerHTML = m.keys.map(([ k, t, main ]) => `<button type="button" data-k="${k}"${main ? " class=\"main\"" : ""}>${t}${main ? " <kbd>Space</kbd>" : ""}</button>`).join("") + "<button type=\"button\" id=\"tap\" class=\"main\"></button>"; for (const b of $("#keys").querySelectorAll(".main[data-k]")) { b.hidden = true; } $("#keys").hidden = false; tap(m.go, true); big(m.begin); document.activeElement?.blur(); read();
+		$("#keys").innerHTML = m.keys.map(([ k, t, main ]) => `<button type="button" data-k="${k}"${main ? " class=\"main\"" : ""}>${t}${main ? " <kbd>Space</kbd>" : ""}</button>`).join("") + "<button type=\"button\" id=\"tap\" class=\"main\"></button><button type=\"button\" data-a=\"restart\" title=\"Restart this flight\">Restart</button>"; for (const b of $("#keys").querySelectorAll(".main[data-k]")) { b.hidden = true; } $("#keys").hidden = false; tap(m.go, true); big(m.begin); document.activeElement?.blur(); read();
 	}
 	const read = () => { const el = $("#read"); if (el) { el.innerHTML = M().read(S.flight).map(([ t, v ]) => `<div>${t}<b>${v}</b></div>`).join(""); } };
 	function begin() { S.state = "fly"; big(""); for (const b of $("#keys").querySelectorAll(".main[data-k]")) { b.hidden = false; } sound.beep(990, 0.3); }
@@ -37,7 +37,7 @@ export function makePlay(S, { show, big, nav, keep, stars }) {
 		<div class="actions"><button type="button" class="${next || end ? "" : "go"}" data-a="again">Try again</button>${next ? `<button type="button" class="go" data-m="${next}">Next: ${COURSE[next].name.replace(/^\d\. /, "")}</button>` : ""}${end ? "<button type=\"button\" class=\"go\" data-a=\"certificate\">See your certificate</button>" : ""}</div><canvas id="side" class="side" role="img" aria-label="Graph of the flight"></canvas><div class="card math">${m.math(f, d, S.depth)}</div>${book()}`); if (!again) { panel.focus(); }
 	}
 	function view(dt, time, still) {
-		const m = M(), [ g, all, H ] = fit($("#sky")), W = all - (all <= 1100 ? 360 : 420), f = S.flight; if (S.boom) { S.boom += dt; } g.clearRect(0, 0, all, H); g.save(); g.beginPath(); g.rect(0, 0, W + 10, H); g.clip(); $("#big").className = "orbit"; m.draw(g, W, H, { f, d: S.design, dt, time, still, state: S.state, boomAt: S.boom }); g.restore();
+		const m = M(), [ g, all, H ] = fit($("#sky")), [ W ] = skyBox(all, H), f = S.flight; if (S.boom) { S.boom += dt; } g.clearRect(0, 0, all, H); g.save(); g.beginPath(); g.rect(0, 0, W + 10, H); g.clip(); $("#big").className = "orbit"; m.draw(g, W, H, { f, d: S.design, dt, time, still, state: S.state, boomAt: S.boom }); g.restore();
 		sound.engine(S.state === "fly" && f ? m.noise(f) : 0, m.id === "moon" ? 0.1 : 1); const c = $("#side"); if (c) { m.side(c, { f, d: S.design, log: S.log, old: S.state === "result" ? null : S.oldLog, notes: notes(), result: S.state === "result" }); }
 	}
 	function tick(dt) { if (S.state === "count") { const b = Math.ceil(S.count); S.count -= dt * 1.3; const a = Math.ceil(S.count); if (a !== b && a > 0) { sound.beep(); } big(a > 0 ? String(a) : ""); if (S.count <= 0) { begin(); } } else if (S.state === "fly") { fly(dt); } else if (S.state === "ending") { S.wait += dt; if (S.wait > 1.8) { result(); } } }

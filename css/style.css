@@ -39,6 +39,7 @@ table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-
 #charts { width: 100%; height: 430px; display: block; }
 #big { position: fixed; left: 0; right: 420px; top: 17%; text-align: center; color: #fff; font-size: 34px; font-weight: 800; text-shadow: 0 2px 12px #000c; pointer-events: none; padding: 0 60px; line-height: 1.2; }
 #flybar { position: fixed; left: 0; right: 420px; bottom: 18px; display: flex; justify-content: center; gap: 10px; } #flybar[hidden] { display: none; }
+#flybar button { touch-action: none; user-select: none; }
 #space { background: var(--go); color: #fff; border-color: #fff8; min-width: 230px; font-size: 17px; } #space:disabled { background: #44566d; cursor: default; }
 dialog { border: 0; border-radius: 14px; padding: 22px 26px; max-width: 620px; color: var(--ink); } dialog::backdrop { background: #06101fb0; overflow: hidden; overscroll-behavior: contain; } dialog:modal { overscroll-behavior: contain; }
 dialog h1 { font-size: 24px; } dialog h2 { font-size: 17px; margin-top: 12px; } dialog ol, dialog ul { padding-left: 20px; margin: 8px 0; } dialog p { font-size: 14px; color: var(--soft); margin-bottom: 14px; }
@@ -48,14 +49,35 @@ dialog h1 { font-size: 24px; } dialog h2 { font-size: 17px; margin-top: 12px; } 
 .need { height: 16px; background: #dde7ef; border-radius: 5px; overflow: hidden; } .need i { display: block; height: 100%; background: var(--push); }
 #flybar:not(.orbit) .turn { display: none; }
 #big.orbit { top: 106px; font-size: 25px; } #big.round { top: 42%; }
-#total { color: #ffe08a; font-weight: 700; font-size: 14px; text-shadow: 0 1px 4px #000a; white-space: nowrap; }
+#total { color: #ffe08a; font-weight: 700; font-size: 14px; text-shadow: 0 1px 4px #000a; white-space: nowrap; background: transparent; border: 0; padding: 0; border-radius: 4px; }
+#total:disabled { cursor: default; opacity: 1; }
+#total:not(:disabled) { text-decoration: underline; text-underline-offset: 3px; }
+#total:not(:disabled):hover { color: #fff; background: transparent; border-color: transparent; }
 .btn { font-size: 14px; font-weight: 600; color: var(--ink); background: #ffffffeb; border: 1px solid #9fb3c6; border-radius: 8px; padding: 7px 11px; text-decoration: none; } .btn:hover { background: #fff; border-color: var(--ink); }
 #keys { position: fixed; left: 0; right: 420px; bottom: 18px; display: flex; justify-content: center; gap: 10px; } #keys[hidden], #keys [hidden] { display: none; }
 #keys .main { background: var(--go); color: #fff; border-color: #fff8; min-width: 210px; font-size: 17px; } #keys .main:disabled { background: #44566d; cursor: default; } #keys button { touch-action: none; user-select: none; }
 .side { width: 100%; height: 300px; display: block; } .safe { border-color: #d9a441; background: #fff9ec; }
 @media (max-width: 1100px) { #keys { right: 360px; } }
-#cert { width: 640px; } #cert table { margin: 12px 0; font-size: 14px; } #cert td, #cert th { text-align: left; } #cert label { font-weight: 700; } #cert input { font: inherit; padding: 6px 10px; border: 1px solid #9fb3c6; border-radius: 8px; margin-left: 6px; } .cert-top { letter-spacing: 0; font-weight: 800; color: var(--go) !important; font-size: 16px !important; margin: 0 !important; } #cert-sum { font-size: 20px; color: #8d6200; }
+#cert { width: 640px; max-width: calc(100vw - 24px); } #cert table { margin: 12px 0; font-size: 14px; } #cert td, #cert th { text-align: left; } #cert label { font-weight: 700; } #cert input { font: inherit; padding: 6px 10px; border: 1px solid #9fb3c6; border-radius: 8px; margin-left: 6px; } .cert-top { letter-spacing: 0; font-weight: 800; color: var(--go) !important; font-size: 16px !important; margin: 0 !important; } #cert-sum { font-size: 20px; color: #8d6200; }
 @media (max-width: 1500px) { nav button:not([aria-current=true]) .word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
-@media (max-width: 1100px) { header { gap: 6px; padding: 10px; } header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } header > button, .btn, header select { padding: 5px 8px; font-size: 13px; } }
+@media (max-width: 1100px) { header { gap: 6px; padding: 10px; } header h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } nav button { padding: 5px 7px; font-size: 12.5px; } header > button:not(#total), .btn, header select { padding: 5px 8px; font-size: 13px; } }
+@media (max-width: 860px) {
+	#sky { inset: 0 0 auto 0; width: 100vw; height: 52vh; }
+	#panel { inset: 52vh 0 0 0; width: 100%; height: 48vh; padding: 14px 16px 20px; box-shadow: 0 -6px 24px #0006; }
+	header { right: 0; gap: 4px 5px; padding: 7px 8px; }
+	header label { font-size: 12px; }
+	nav button { padding: 4px 6px; font-size: 12px; }
+	header > button:not(#total), .btn, header select { padding: 4px 6px; font-size: 12px; }
+	#total { font-size: 12.5px; }
+	#big { right: 0; top: 24%; font-size: 20px; padding: 0 12px; }
+	#big.orbit { top: 24%; font-size: 17px; }
+	#big.round { top: 26%; }
+	#flybar, #keys { right: 0; bottom: calc(48vh + 8px); gap: 5px; padding: 0 6px; flex-wrap: wrap; }
+	#flybar button, #keys button { font-size: 12.5px; padding: 6px 8px; }
+	#space, #keys .main { min-width: 140px; font-size: 13.5px; }
+	#charts { height: 320px; }
+	#map { height: 260px; }
+	.side { height: 230px; }
+}
 @media print { body { background: #fff; overflow: visible; height: auto; } #sky, header, #big, #flybar, #keys, #panel, #cert form, #cert .note { display: none; } #cert { position: static; width: 100%; max-width: none; border: 3px double var(--ink); } #cert input { border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; font-size: 22px; outline: none; } dialog::backdrop { display: none; } .noprint { display: none !important; } }
 nav button [aria-label] { color: #8d6200; margin-left: 3px; } nav button[aria-current=true] [aria-label] { color: #ffe08a; }

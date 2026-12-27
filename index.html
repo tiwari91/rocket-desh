@@ -2,12 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rocket Desh</title><link rel="icon" href="data:,"><link rel="stylesheet" href="css/style.css">
+<title>Rocket Desh</title>
+<meta name="description" content="Build a rocket, guess what will happen, launch it, and learn the real physics behind lift-off, staging, orbit, re-entry, Moon landing, fins, and water rockets.">
+<meta property="og:title" content="Rocket Desh — Build a rocket and see the physics">
+<meta property="og:description" content="Seven interactive physics levels plus a free lab and printable teacher worksheets. Build, guess, launch, and explain.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tiwari91.github.io/rocket-desh/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1524'/%3E%3Cpath d='M32 8c8 10 10 22 10 32H22c0-10 2-22 10-32z' fill='%23fff'/%3E%3Cpath d='M22 30l-9 12h9zm20 0l9 12h-9z' fill='%23d9480f'/%3E%3Ccircle cx='32' cy='25' r='4' fill='%231b6bb8'/%3E%3Cpath d='M26 42h12l-6 14z' fill='%23ffb020'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <canvas id="sky" role="img" aria-label="The rocket and the sky"></canvas>
 <header>
-	<h1>Rocket Desh</h1><span id="total"></span>
+	<h1>Rocket Desh</h1><button id="total" type="button" disabled></button>
 	<nav id="missions" aria-label="Missions"></nav>
 	<label>Math for <select id="depth"><option value="6">Class 6 to 8</option><option value="9">Class 9 to 10</option><option value="11">Class 11 to 12</option></select></label>
 	<button id="sound" type="button" aria-pressed="true">Sound on</button>
@@ -21,6 +28,7 @@
 	<button type="button" id="space"></button>
 	<button type="button" id="more">More power <kbd>↑</kbd></button>
 	<button type="button" class="turn" data-k="ArrowRight">Sideways <kbd>→</kbd></button>
+	<button type="button" data-a="restart" title="Restart this flight">Restart</button>
 </div>
 <div id="keys" hidden></div>
 <main id="panel" tabindex="-1"></main>
@@ -28,8 +36,8 @@
 	<ol><li>Build your rocket with the sliders.</li><li>Guess what will happen.</li><li>Press <kbd>Space</kbd> to start the engine. When the lower tank is empty, press <kbd>Space</kbd> again to drop it.</li><li>Hold <kbd>↓</kbd> for less power when the air pushes too hard, and <kbd>↑</kbd> for more.</li><li>In "Reach orbit", tilt with <kbd>←</kbd> and <kbd>→</kbd>. The white arrow is your tilt. Keep it near the yellow mark. In the top part, <kbd>Space</kbd> stops and starts the engine.</li><li>Levels 4 to 7 show their own keys at the bottom of the picture.</li></ol>
 	<h2>What is simpler than real life</h2><ul id="simpler"></ul>
 	<p>This is a learning game. It is not made by ISRO or NASA. The air numbers follow the Earth atmosphere model of NASA Glenn Research Center.</p>
-	<form method="dialog"><button class="go" autofocus>Close</button></form></dialog>
-<dialog id="cert" aria-labelledby="cert-t"><p class="cert-top">Rocket Desh</p><h1 id="cert-t">You finished the rocket course</h1>
+	<form method="dialog" class="actions"><button class="go" autofocus>Close</button><button type="button" id="reset">Reset all progress</button></form></dialog>
+<dialog id="cert" closedby="any" aria-labelledby="cert-t"><p class="cert-top">Rocket Desh</p><h1 id="cert-t">You finished the rocket course</h1>
 	<label for="who">Your name <input id="who" autocomplete="off" maxlength="40" autofocus></label>
 	<table><thead><tr><th>Level</th><th>What you learned</th><th>Stars</th></tr></thead><tbody id="cert-list"></tbody></table><p id="cert-sum" class="star"></p><p class="note">Your name stays on this page. It is not saved and not sent anywhere.</p>
 	<form method="dialog" class="actions"><button type="button" id="print" class="go">Print</button><button>Close</button></form></dialog>

@@ -4,6 +4,7 @@ const PX = 13, COL = { push: "#35d487", weight: "#ff6d6d", air: "#6fbaff" }, mix
 export const rnd = i => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.floor(x); };
 const MARKS = [ [ 0, "Ground" ], [ 8849, "Mount Everest" ], [ 11000, "Passenger planes" ], [ 100e3, "Space starts" ], [ 400e3, "Space Station" ], [ 1000e3, "1,000 km" ], [ 2000e3, "2,000 km" ], [ 4000e3, "4,000 km" ] ];
 export function fit(c) { const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); return [ g, w, h ]; }
+export const skyBox = (all, H) => (all <= 860 ? [ all, H ] : [ all - (all <= 1100 ? 360 : 420), H ]);
 const tankLen = fuel => fuel / 1000 / AREA * PX; // 1 ton of fuel fills about 1 cubic meter
 
 function backdrop(g, W, H, s) {
@@ -56,8 +57,8 @@ function arrow(g, x, y, len, c, text, right) { if (Math.abs(len) < 4) { return; 
 const smoke = [];
 export const clearSmoke = () => { smoke.length = 0; };
 export function scene(c, s, still) {
-	const [ g, all, H ] = fit(c), W = all - (all <= 1100 ? 360 : 420); g.clearRect(0, 0, all, H); const len = rocketLen(s.design); s.len = len; g.save(); g.beginPath(); g.rect(0, 0, W + 10, H); g.clip();
-	const { land } = backdrop(g, W, H, s), padY = H - 120, midY = H * 0.5 + len * 0.42, base = padY + (Math.min(midY, padY) - padY) * Math.min(1, s.h / 700), x = W * 0.5, gy = base + s.h * PX * 0.55, shake = still || !s.power ? 0 : (0.5 + s.q / 14000) * s.power * (s.density > 0 ? 1 : 0.15), sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
+	const [ g, all, H ] = fit(c), [ W ] = skyBox(all, H); g.clearRect(0, 0, all, H); const len = rocketLen(s.design); s.len = len; g.save(); g.beginPath(); g.rect(0, 0, W + 10, H); g.clip();
+	const { land } = backdrop(g, W, H, s), padY = H - (H < 480 ? 78 : 120), midY = H * 0.5 + len * 0.42, base = padY + (Math.min(midY, padY) - padY) * Math.min(1, s.h / 700), x = W * 0.5, gy = base + s.h * PX * 0.55, shake = still || !s.power ? 0 : (0.5 + s.q / 14000) * s.power * (s.density > 0 ? 1 : 0.15), sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
 	ground(g, W, gy, H, s, land, x);
 	if (!still && s.dt && s.power > 0 && s.h < 25000 && s.density > 0.004) { for (let i = 0; i < 2; i++) { smoke.push({ x: x + (Math.random() - 0.5) * 22, h: s.h, off: 45 + Math.random() * 20, r: 9, a: 0.5, vx: (Math.random() - 0.5) * (s.h < 40 ? 260 : 40) }); } }
 	for (let i = smoke.length - 1; i >= 0; i--) { const p = smoke[i]; p.a -= s.dt * 0.42; p.r += s.dt * 34; p.x += p.vx * s.dt; p.off += s.dt * 300 * Math.min(1, s.h / 300); if (p.a <= 0) { smoke.splice(i, 1); continue; } const y = Math.min(gy - 4, base + p.off + (s.h - p.h) * PX * 0.1); g.globalAlpha = p.a; g.fillStyle = "#eef2f5"; g.beginPath(); g.arc(p.x, y, p.r, 0, 7); g.fill(); } g.globalAlpha = 1;
@@ -69,7 +70,7 @@ export function scene(c, s, still) {
 	g.restore();
 	if (s.orbit && s.forces && !s.boom) { steering(g, x, upMid(base, s, len), s); }
 	else if (s.forces && !s.boom) { const k = 150 / Math.max(s.scale, 1), mid = upBase - (s.stage ? 50 : len * 0.45); arrow(g, x + 62, mid, -s.forces.thrust * k, COL.push, `Push ${kn(s.forces.thrust)} kN`, true); arrow(g, x + 62, mid + 10, s.forces.weight * k, COL.weight, `Weight ${kn(s.forces.weight)} kN`, true); if (Math.abs(s.forces.drag) > 500) { arrow(g, x - 60, mid - 60, -s.forces.drag * k * 2 * Math.sign(1), COL.air, `Air ${kn(Math.abs(s.forces.drag))} kN`, false); } }
-	ruler(g, H, s); if (s.forces && s.flying && s.density > 0.0005) { airMeter(g, W, H, s); } g.restore();
+	if (W >= 480) { ruler(g, H, s); } if (s.forces && s.flying && s.density > 0.0005) { airMeter(g, W, H, s); } g.restore();
 }
 // The rocket turns around the middle of the part that is flying.
 function upMid(base, s, len) { const low = tankLen((s.design.fuel - s.design.split) * 1000) + 20, k = s.stage ? Math.max(0, 1 - (s.dropped || 9) / 1.2) : 1; return s.stage ? base - low * k - (len - low) * 0.5 : base - len * 0.5; }
@@ -95,7 +96,7 @@ export function map(c, f, view, { x0 = 0, w, h, dt = 0, done } = {}) {
 	g.save(); g.translate(X(f.x), Y(f.y)); g.rotate(f.angle + (done ? Math.atan2(f.side, f.rise) : f.tilt)); g.fillStyle = "#ff7a2f"; g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(0, -10); g.lineTo(6, 7); g.lineTo(-6, 7); g.closePath(); g.fill(); g.stroke(); g.restore(); g.restore();
 }
 function ruler(g, H, s) {
-	const top = 128, bot = H - 90, max = Math.max(1000e3, (s.best || 0) * 1.1, s.h * 1.1), at = h => bot - (bot - top) * Math.log10(1 + h / 1500) / Math.log10(1 + max / 1500); g.fillStyle = "#07101f8c"; g.beginPath(); g.roundRect(12, top - 18, 158, bot - top + 36, 10); g.fill(); g.strokeStyle = "#fff9"; g.lineWidth = 2; g.beginPath(); g.moveTo(28, top); g.lineTo(28, bot); g.stroke(); g.textAlign = "left"; g.font = "600 12px 'Avenir Next', system-ui, sans-serif";
+	const top = H < 480 ? 90 : 128, bot = H - (H < 480 ? 64 : 90), max = Math.max(1000e3, (s.best || 0) * 1.1, s.h * 1.1), at = h => bot - (bot - top) * Math.log10(1 + h / 1500) / Math.log10(1 + max / 1500); g.fillStyle = "#07101f8c"; g.beginPath(); g.roundRect(12, top - 18, 158, bot - top + 36, 10); g.fill(); g.strokeStyle = "#fff9"; g.lineWidth = 2; g.beginPath(); g.moveTo(28, top); g.lineTo(28, bot); g.stroke(); g.textAlign = "left"; g.font = "600 12px 'Avenir Next', system-ui, sans-serif";
 	for (const [ h, name ] of MARKS) { if (h > max || s.world !== "earth" && s.world !== "noair" && [ 8849, 11000, 100e3, 400e3 ].includes(h)) { continue; } const y = at(h) + (h === 11000 ? -6 : h === 8849 ? 7 : 0); g.fillStyle = "#fff"; g.fillRect(24, at(h) - 1, 9, 2); g.fillStyle = "#dbe7f3"; g.fillText(name, 40, y + 4); }
 	if (s.ghost) { g.strokeStyle = "#ffcf5c"; g.setLineDash([ 4, 3 ]); g.beginPath(); g.moveTo(18, at(s.ghost)); g.lineTo(164, at(s.ghost)); g.stroke(); g.setLineDash([]); g.fillStyle = "#ffcf5c"; g.textAlign = "right"; g.fillText("last flight", 164, at(s.ghost) - 5); }
 	const y = at(s.h); g.fillStyle = "#ff7a2f"; g.beginPath(); g.moveTo(28, y - 11); g.lineTo(36, y + 7); g.lineTo(20, y + 7); g.fill();
